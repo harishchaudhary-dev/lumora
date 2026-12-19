@@ -168,6 +168,8 @@ $("#search").addEventListener("input", e => {
 
 /* ---------------------------------------------------------------- messages */
 function attChip(a) {
+  if (a.audio) return `<div class="w-full max-w-72"><div class="mb-1 truncate text-xs text-zinc-500" title="${esc(a.name)}">${esc(a.name)}</div><audio controls preload="metadata" src="${a.audio}" class="h-10 w-full"></audio></div>`;
+  if (a.video) return `<div class="w-full max-w-72"><div class="mb-1 truncate text-xs text-zinc-500" title="${esc(a.name)}">${esc(a.name)}</div><video controls preload="metadata" src="${a.video}" class="max-h-48 w-full rounded-lg bg-black"></video></div>`;
   if (a.src) return `<a href="${a.src}" target="_blank" rel="noopener"><img src="${a.src}" alt="${esc(a.name)}" class="max-h-40 max-w-56 rounded-lg border border-zinc-200 object-cover dark:border-zinc-700"></a>`;
   const tag = a.href ? "a" : "span", href = a.href ? ` href="${a.href}" target="_blank" rel="noopener"` : "";
   return `<${tag}${href} class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/60 px-2 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-900/60">${icon("file", "size-3.5")}${esc(a.name)}</${tag}>`;
@@ -269,7 +271,9 @@ async function openChat(id) {
     if (m.role === "user") {
       addUser(m.content, m.attachments.map(a => {
         const url = `/api/attachments/${a.id}`;
-        return a.kind === "file" ? (a.mime.startsWith("image/") ? { name: a.name, src: url } : { name: a.name, href: url }) : { name: a.name };
+        if (a.kind !== "file") return { name: a.name };
+        const type = a.mime.split("/")[0];
+        return type === "image" ? { name: a.name, src: url } : type === "audio" ? { name: a.name, audio: url } : type === "video" ? { name: a.name, video: url } : { name: a.name, href: url };
       }));
     } else { const row = addBot(m.content); if (m !== messages.at(-1)) row.querySelector(".followups").innerHTML = ""; if (m !== messages.at(-1)) row.querySelector('[data-a="regen"]')?.remove(); }
   }
@@ -291,6 +295,7 @@ document.querySelectorAll(".suggest").forEach(b => (b.onclick = () => {
 async function submit(regen = false) {
   const text = regen ? "" : q.value.trim();
   if (state.busy || (regen ? !state.chatId : !text && !attachments.count)) return;
+  if (!regen && attachments.loading) return toast("Still reading your file… one moment.");
   voice.stopMic();
   const atts = regen ? [] : attachments.take();
   state.busy = true; state.ctl = new AbortController();
@@ -300,7 +305,7 @@ async function submit(regen = false) {
   thread.querySelectorAll(".followups").forEach(f => (f.innerHTML = ""));
   thread.querySelectorAll('[data-a="regen"]').forEach(b => b.remove());
   if (regen) thread.lastElementChild?.remove();                       // replace the last reply
-  else addUser(text, atts.map(a => ({ name: a.name, src: a.preview })));
+  else addUser(text, atts.map(a => ({ name: a.name, src: a.preview, audio: a.media?.kind === "audio" ? a.media.url : null, video: a.media?.kind === "video" ? a.media.url : null })));
   const row = addBot(), bub = row.querySelector(".bubble");
   let acc = "", ok = false;
   try {

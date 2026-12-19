@@ -46,7 +46,7 @@ Skip the block only for greetings and one-word replies."""
 
 ANALYSIS_PROMPT = """The user attached material to analyze. Work like a careful analyst:
 1. Open with one line saying what the material is.
-2. Extract the key facts, numbers, text (read any text in images, OCR-style), tables and structure. Quote exact values. If something is unreadable or missing, say so instead of guessing.
+2. Extract the key facts, numbers, text (read any text in images, OCR-style; transcribe speech in audio and video and note key moments with approximate timestamps), tables and structure. Quote exact values. If something is unreadable or missing, say so instead of guessing.
 3. Answer the user's actual question directly. If they asked nothing specific, give: overview, key findings, anomalies or risks, and recommended next steps.
 4. For datasets, rely on the "Computed profile" when present: those numbers are exact, so don't recompute them from the raw rows. Show any extra calculations you make, and state assumptions and data limitations.
 5. Use Markdown: short headings, bullet points, and tables where they help. Be thorough but not padded."""

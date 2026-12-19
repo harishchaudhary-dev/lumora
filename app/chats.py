@@ -5,6 +5,8 @@ from . import db
 
 FILE_WINDOW = 4          # raw images/PDFs are only re-sent for the most recent N messages
 CONTEXT_MESSAGES = 30
+MEDIA_WINDOW = 2         # audio/video are large, so only the latest messages keep them
+FILE_BUDGET = 14_000_000 # base64 characters of raw files per request (the model API allows about 20 MB)
 _COLS = "id,title,mode,pinned,updated_at AS updatedAt"
 
 
@@ -94,13 +96,22 @@ def context(chat_id: str) -> list[dict]:
     ids = [r["id"] for r in rows]
     atts = db.all_(f"SELECT message_id,kind,name,mime,data FROM attachments WHERE message_id IN ({','.join('?' * len(ids))}) ORDER BY id", *ids)
 
+    # decide which raw files are still sent: newest first, within the window and the size budget
+    keep, used = set(), 0
+    for i in range(len(rows) - 1, -1, -1):
+        for a in atts:
+            if a["message_id"] != rows[i]["id"] or a["kind"] != "file":
+                continue
+            media = a["mime"].split("/")[0] in ("audio", "video")
+            if i >= len(rows) - (MEDIA_WINDOW if media else FILE_WINDOW) and used + len(a["data"]) <= FILE_BUDGET:
+                keep.add(id(a)); used += len(a["data"])
+
     out: list[dict] = []
-    for i, r in enumerate(rows):
+    for r in rows:
         mine = [a for a in atts if a["message_id"] == r["id"]]
         content = r["content"] + "".join(a["data"] for a in mine if a["kind"] == "text")
-        recent = i >= len(rows) - FILE_WINDOW
-        files = [{"name": a["name"], "mime": a["mime"], "data": a["data"]} for a in mine if a["kind"] == "file" and recent]
-        dropped = [a["name"] for a in mine if a["kind"] == "file" and not recent]
+        files = [{"name": a["name"], "mime": a["mime"], "data": a["data"]} for a in mine if a["kind"] == "file" and id(a) in keep]
+        dropped = [a["name"] for a in mine if a["kind"] == "file" and id(a) not in keep]
         if dropped:
             content += f"\n[Earlier attachment(s) no longer in context: {', '.join(dropped)}]"
         if not content.strip():

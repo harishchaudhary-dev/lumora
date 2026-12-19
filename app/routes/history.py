@@ -54,6 +54,6 @@ def attachment(att_id: int, request: Request):
     a = chats.get_attachment(request.state.user["id"], att_id)
     if not a or a["kind"] != "file":
         return Response(status_code=404)
-    disp = "inline" if a["mime"].startswith("image/") else "attachment"
+    disp = "inline" if a["mime"].split("/")[0] in ("image", "audio", "video") else "attachment"
     return Response(base64.b64decode(a["data"]), media_type=a["mime"], headers={
         "Content-Disposition": f"{disp}; filename*=UTF-8''{quote(a['name'])}", "Cache-Control": "private, max-age=86400"})

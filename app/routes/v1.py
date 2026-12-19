@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from ..apikeys import verify_key
 from ..attachments import parse_attachments, text_block
 from ..config import config
+from ..errors import ApiError
 from ..modes import ANALYSIS_PROMPT, BASE_PROMPT, MODES
 from ..plugins import plugin_list, tools_for
 from ..providers import provider, provider_name
@@ -65,12 +66,13 @@ async def chat(request: Request):
     if messages[0]["role"] != "user" or messages[-1]["role"] != "user":
         raise V1Error(400, "invalid_request", "The conversation must start and end with a user message.")
 
-    att = parse_attachments(body)
-    if att is None:
-        raise V1Error(400, "invalid_request", "Unsupported or oversized attachment (images/PDF up to ~4 MB, max 4 files).")
+    try:
+        att = await asyncio.to_thread(parse_attachments, body)
+    except ApiError as e:
+        raise V1Error(400, "invalid_request", e.message)
     last = messages[-1]
     for t in att["texts"]:
-        last["content"] += text_block(t["name"], t["text"])
+        last["content"] += text_block(t["name"], t["text"], t["limit"], t["note"])
     if att["files"]:
         last["files"] = att["files"]
     if not last["content"].strip():

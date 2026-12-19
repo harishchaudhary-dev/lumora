@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
 from .. import chats
-from ..attachments import parse_attachments, text_block
+from ..attachments import limits, parse_attachments, text_block
 from ..auth import require_user
 from ..config import config
 from ..errors import ApiError
@@ -32,6 +32,11 @@ def modes():
     return [{"id": k, "label": m["label"]} for k, m in MODES.items()]
 
 
+@router.get("/attachment-types")
+def attachment_types():
+    return limits()
+
+
 @router.get("/plugins")
 def plugins():
     return plugin_list()
@@ -43,9 +48,7 @@ async def chat(request: Request):
     mode = body.get("mode") if body.get("mode") in MODES else "general"
     regen = body.get("regenerate") is True
     content = "" if regen else str(body.get("content") or "")[:MAX_CHARS]
-    att = {"files": [], "texts": []} if regen else parse_attachments(body)
-    if att is None:
-        raise ApiError("Unsupported or oversized attachment.")
+    att = {"files": [], "texts": []} if regen else await asyncio.to_thread(parse_attachments, body)   # extraction can be CPU-heavy
     if not regen and not content.strip() and not att["files"] and not att["texts"]:
         raise ApiError("Message is empty.")
 
@@ -67,7 +70,7 @@ async def chat(request: Request):
     if not regen:
         chats.add_message(chat_["id"], "user", content, [
             *({"kind": "file", "name": f["name"], "mime": f["mime"], "data": f["data"]} for f in att["files"]),
-            *({"kind": "text", "name": t["name"], "mime": "text/plain", "data": text_block(t["name"], t["text"])} for t in att["texts"]),
+            *({"kind": "text", "name": t["name"], "mime": "text/plain", "data": text_block(t["name"], t["text"], t["limit"], t["note"])} for t in att["texts"]),
         ])
 
     ctx = chats.context(chat_["id"])

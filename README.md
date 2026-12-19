@@ -31,7 +31,11 @@ After changing Tailwind classes in `views/` or `public/js/`, rebuild the CSS (th
 - **Prompt library**, **custom instructions**, response length / tone, per-mode tuning (deep reasoning for code and data).
 - **Profile & settings**: preferences synced to your account, change password, sign out of all devices, export or delete your data.
 - **Model failover**: a chain of Gemini models with automatic cooldown.
-- Exact CSV profiling before the model sees a dataset; images, PDFs and text files; camera and voice.
+- **Attach almost anything** (up to 6 files, 9 MB each, 14 MB per message):
+  - images (PNG, JPEG, WebP, GIF, HEIC), PDF, **audio** (MP3, WAV, OGG, FLAC, AAC, M4A) and **video** (MP4, MOV, WebM, AVI…) go to the model as they are;
+  - **Word, Excel, PowerPoint**, OpenDocument, RTF, Jupyter notebooks and **ZIP** archives are read on the server (Excel sheets get an exact computed profile, dates are decoded);
+  - code, logs, JSON, Markdown, CSV and any other plain-text file are read as text.
+  Files are checked by content (not just name), and every rejection names the file and the reason. Camera and voice too.
 
 ## Structure
 
