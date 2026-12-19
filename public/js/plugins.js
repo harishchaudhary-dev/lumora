@@ -1,10 +1,10 @@
 import { esc } from "./markdown.js";
 
-/** Plugins pane: switch tools on or off. The choice is remembered in this browser and sent with each message. */
-export function createPlugins({ $, api, onChange }) {
+/** Plugins pane: switch tools on or off. The choice is saved to your account and sent with each message. */
+export function createPlugins({ $, api, prefs, onChange }) {
   const list = $("#plugList");
   let catalog = [];
-  const saved = () => { try { return new Set(JSON.parse(localStorage.plugins || "[]")); } catch { return new Set(); } };
+  const saved = () => new Set(prefs.get("plugins"));
   const enabled = () => catalog.filter(p => saved().has(p.id)).map(p => p.id);
 
   function badge() { const n = enabled().length; $("#plugCount").hidden = !n; $("#plugCount").textContent = n; onChange?.(); }
@@ -18,8 +18,8 @@ export function createPlugins({ $, api, onChange }) {
   }
   list.onchange = e => {
     const s = saved(); e.target.checked ? s.add(e.target.dataset.id) : s.delete(e.target.dataset.id);
-    localStorage.plugins = JSON.stringify([...s]); badge();
+    prefs.set({ plugins: [...s] });
   };
   api("/api/plugins").then(r => r.json()).then(c => { catalog = c; badge(); }).catch(() => {});
-  return { render, enabled };
+  return { render, enabled, badge };
 }

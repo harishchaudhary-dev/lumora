@@ -72,6 +72,7 @@ CREATE INDEX IF NOT EXISTS idx_keys_user ON api_keys (user_id);
 /* Additive migrations (safe to run on an existing database). */
 const hasCol = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some(r => r.name === c);
 if (!hasCol("chats", "pinned")) db.exec("ALTER TABLE chats ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0");
+if (!hasCol("users", "sv")) db.exec("ALTER TABLE users ADD COLUMN sv INTEGER NOT NULL DEFAULT 0");   // bumped to sign out every device
 if (!hasCol("users", "settings")) db.exec("ALTER TABLE users ADD COLUMN settings TEXT NOT NULL DEFAULT '{}'");
 
 export function tx(fn) {

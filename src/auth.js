@@ -72,7 +72,7 @@ const sign = data => crypto.createHmac("sha256", config.sessionSecret).update(da
 
 export function startSession(res, user) {
   const exp = Date.now() + config.sessionDays * 864e5;
-  const payload = b64(JSON.stringify({ id: user.id, exp }));
+  const payload = b64(JSON.stringify({ id: user.id, exp, sv: byId(user.id)?.sv ?? 0 }));
   const flags = ["HttpOnly", "SameSite=Lax", "Path=/", `Max-Age=${config.sessionDays * 86400}`];
   if (config.secureCookie) flags.push("Secure");
   res.append("Set-Cookie", `${COOKIE}=${payload}.${sign(payload)}; ${flags.join("; ")}`);
@@ -90,10 +90,10 @@ export function currentUser(req) {
   const good = Buffer.from(sign(payload)), got = Buffer.from(sig);
   if (good.length !== got.length || !crypto.timingSafeEqual(good, got)) return null;
   try {
-    const { id, exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
+    const { id, exp, sv = 0 } = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (!(exp > Date.now())) return null;
     const u = byId(id);
-    return u ? pub(u) : null;
+    return u && u.sv === sv ? pub(u) : null;               // a bumped version revokes every older session
   } catch { return null; }
 }
 
@@ -136,7 +136,9 @@ export async function changePassword(userId, current, next) {
     if (!crypto.timingSafeEqual(h, Buffer.from(u.hash, "hex"))) throw new AuthError("Your current password is incorrect.", 401);
   }
   const salt = crypto.randomBytes(16), hash = await scrypt(next, salt);
-  db.prepare("UPDATE users SET salt = ?, hash = ? WHERE id = ?").run(salt.toString("hex"), hash.toString("hex"), userId);
+  db.prepare("UPDATE users SET salt = ?, hash = ?, sv = sv + 1 WHERE id = ?").run(salt.toString("hex"), hash.toString("hex"), userId);   // also signs out other devices
 }
+
+export const revokeOtherSessions = userId => db.prepare("UPDATE users SET sv = sv + 1 WHERE id = ?").run(userId);
 
 export const deleteUser = userId => db.prepare("DELETE FROM users WHERE id = ?").run(userId).changes > 0;

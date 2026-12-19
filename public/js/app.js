@@ -6,10 +6,19 @@ import { createPrompts } from "./prompts.js";
 import { createSettings } from "./settings.js";
 import { createPlugins } from "./plugins.js";
 import { createAccount } from "./account.js";
+import { createPrefs } from "./prefs.js";
 
 const $ = s => document.querySelector(s);
 const chatEl = $("#chat"), thread = $("#thread"), q = $("#q"), send = $("#send"), body = document.body;
 const state = { chatId: null, mode: "general", busy: false, modes: {}, chats: [], query: "", ctl: null };
+
+/* ---------------------------------------------------------------- synced preferences */
+let account, plugins;
+const prefs = createPrefs({
+  api: (...a) => api(...a),
+  onStatus: k => account?.status(k),
+  onApply: () => plugins?.badge()
+});
 
 /* ---------------------------------------------------------------- helpers */
 let toastTimer;
@@ -27,7 +36,7 @@ const api = async (url, opts) => {
   return r;
 };
 const json = (method, data) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-const lang = () => $("#vlang").value || navigator.language || "en-US";
+const lang = () => prefs.get("voiceLang") || navigator.language || "en-US";
 
 /* ---------------------------------------------------------------- composer */
 function fit() {
@@ -44,7 +53,7 @@ const voice = createVoice({ $, input: q, toast, getLang: lang, isBusy: () => sta
 q.addEventListener("input", fit);
 q.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.isComposing) return;
-  const plain = localStorage.enterSend !== "0";                      // preference: Enter sends, or Ctrl+Enter sends
+  const plain = prefs.get("enterSend");                              // preference: Enter sends, or Ctrl+Enter sends
   if (plain ? !e.shiftKey : (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); }
 });
 $("#f").onsubmit = e => { e.preventDefault(); state.busy ? stop() : submit(); };
@@ -57,12 +66,7 @@ $("#openSidebar").onclick = () => (isDesktop() ? setCollapsed(false) : setOpen(t
 $("#closeSidebar").onclick = () => (isDesktop() ? setCollapsed(true) : setOpen(false));
 $("#scrim").onclick = () => setOpen(false);
 
-$("#theme").onclick = () => {
-  const dark = document.documentElement.classList.toggle("dark");
-  localStorage.theme = dark ? "dark" : "light";
-};
-$("#vlang").value = localStorage.vlang || "";
-$("#vlang").onchange = e => (localStorage.vlang = e.target.value);
+$("#theme").onclick = () => prefs.set({ theme: document.documentElement.classList.contains("dark") ? "light" : "dark" });
 
 api("/api/auth/me").then(r => r.json()).then(({ user }) => {
   $("#uname").textContent = user.name;
@@ -85,13 +89,15 @@ function setMode(id) {
     b.querySelector("[data-check]").classList.toggle("invisible", !on);
   });
 }
-api("/api/modes").then(r => r.json()).then(list => {
+const prefsReady = prefs.load();
+api("/api/modes").then(r => r.json()).then(async list => {
   modeMenu.innerHTML = list.map(m => {
     state.modes[m.id] = m.label;
     return `<button type="button" role="option" data-id="${m.id}" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800">
       <span>${esc(m.label)}</span><span data-check class="invisible text-indigo-600">${icon("check")}</span></button>`;
   }).join("");
-  setMode(localStorage.defaultMode || state.mode);
+  await prefsReady;
+  setMode(prefs.get("defaultMode"));
   route();
 });
 modeBtn.onclick = e => { e.stopPropagation(); modeMenu.classList.toggle("hidden"); };
@@ -243,7 +249,7 @@ function setTitle(t) { $("#exportBtn").hidden = !t; $("#chatTitle").textContent 
 function newChat() {
   if (voice.active) voice.setVoice(false);
   voice.cancelSpeech(); attachments.clear();
-  state.chatId = null; clearThread(); setTitle("");
+  state.chatId = null; clearThread(); setTitle(""); setMode(prefs.get("defaultMode"));
   $("#welcome").classList.remove("hidden");
   history.replaceState(null, "", location.pathname);
   renderHistory(); q.focus();
@@ -339,9 +345,9 @@ const prompts = createPrompts({
   }
 });
 const settings = createSettings({ $, toast, api });
-const plugins = createPlugins({ $, api });
-const account = createAccount({
-  $, api, toast, getModes: () => state.modes,
+plugins = createPlugins({ $, api, prefs });
+account = createAccount({
+  $, api, toast, prefs, getModes: () => state.modes, isDirty: () => settings.dirty,
   onTab: { personal: settings.load, plugins: plugins.render },
   onUserChange: ({ name }) => { $("#uname").textContent = name; $("#uav").textContent = name.trim().charAt(0).toUpperCase(); },
   onChatsCleared: () => { newChat(); refreshHistory(); }

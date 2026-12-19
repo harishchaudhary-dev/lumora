@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth, accountInfo, updateName, changePassword, deleteUser, endSession, AuthError } from "../auth.js";
+import { requireAuth, accountInfo, updateName, changePassword, deleteUser, endSession, startSession, revokeOtherSessions, AuthError } from "../auth.js";
 import { rateLimit } from "../ratelimit.js";
 import { providerName } from "../providers/index.js";
 import { getSettings } from "../settings.js";
@@ -19,7 +19,8 @@ const wrap = fn => async (req, res) => {
 
 router.get("/", wrap(req => ({ ...accountInfo(req.user.id), engine: providerName })));
 router.patch("/", wrap(req => ({ name: updateName(req.user.id, req.body?.name) })));
-router.post("/password", limiter, wrap(async req => { await changePassword(req.user.id, req.body?.current, req.body?.next); return { ok: true }; }));
+router.post("/password", limiter, wrap(async req => { await changePassword(req.user.id, req.body?.current, req.body?.next); startSession(req.res, req.user); return { ok: true }; }));
+router.post("/sign-out-everywhere", wrap(req => { revokeOtherSessions(req.user.id); startSession(req.res, req.user); return { ok: true }; }));
 
 router.get("/export", (req, res) => {
   res.set({ "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="lumora-export.json"' });

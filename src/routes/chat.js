@@ -6,7 +6,7 @@ import { requireAuth } from "../auth.js";
 import { rateLimit } from "../ratelimit.js";
 import { config } from "../config.js";
 import * as chats from "../chats.js";
-import { instructionsPrompt } from "../settings.js";
+import { instructionsPrompt, getSettings } from "../settings.js";
 import { toolsFor, pluginList } from "../plugins.js";
 
 const MAX_CHARS = 8000;
@@ -61,7 +61,8 @@ router.post("/chat",
     try {
       const ctx = chats.context(chat.id);
       const hasAtt = att.files.length || att.texts.length || ctx.some(m => m.files?.length);
-      const system = `${BASE_PROMPT}${instructionsPrompt(req.user.id)}\n\nCurrent mode: ${MODES[mode].prompt}${hasAtt ? `\n\n${ANALYSIS_PROMPT}` : ""}\n\n${FOLLOWUPS_PROMPT}`;
+      const prefs = getSettings(req.user.id);
+      const system = `${BASE_PROMPT}${instructionsPrompt(req.user.id, prefs)}\n\nCurrent mode: ${MODES[mode].prompt}${hasAtt ? `\n\n${ANALYSIS_PROMPT}` : ""}${prefs.prefs.followups ? `\n\n${FOLLOWUPS_PROMPT}` : ""}`;
       const { refused } = await provider.stream({
         system, messages: ctx, gen: MODES[mode].gen, signal: ctl.signal, tools: toolsFor(body.plugins),
         onTool: ({ label, note }) => { const n = `> Plugin · **${label}**${note ? ` · \`${note.replace(/[`\n]/g, " ")}\`` : ""}\n\n`; reply += n; res.write(n); },
