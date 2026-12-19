@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumora 2.0</title>
+<script>document.documentElement.style.fontSize=localStorage.fs||"";document.documentElement.classList.toggle('dark',(localStorage.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="group/app h-full overflow-hidden bg-white font-sans text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100" data-open="false" data-collapsed="false">
+<div class="flex h-full">
+
+  <!-- mobile scrim -->
+  <div id="scrim" class="fixed inset-0 z-30 hidden bg-black/40 group-data-[open=true]/app:block lg:hidden!"></div>
+
+  <!-- ============ sidebar ============ -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 shrink-0 -translate-x-full flex-col border-r border-zinc-200 bg-zinc-50 transition-transform duration-200 group-data-[open=true]/app:translate-x-0 dark:border-zinc-800 dark:bg-zinc-900 lg:static lg:translate-x-0 lg:transition-[margin] group-data-[collapsed=true]/app:lg:-ml-72">
+    <div class="flex h-14 items-center justify-between px-4">
+      <div class="flex items-center gap-2.5">
+        <div class="grid size-7 place-items-center rounded-lg bg-indigo-600 text-sm font-bold text-white">L</div>
+        <span class="text-[15px] font-semibold tracking-tight">Lumora</span><span class="rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">2.0</span>
+      </div>
+      <button id="closeSidebar" class="grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Close sidebar" title="Close sidebar">
+        <svg class="size-[18px]"><use href="/icons.svg#i-panel"/></svg>
+      </button>
+    </div>
+
+    <div class="space-y-2 px-3 pb-2">
+      <button id="newchat" title="New chat (Ctrl+Shift+O)" class="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500 active:scale-[.99]">
+        <svg class="size-4"><use href="/icons.svg#i-plus"/></svg>New chat
+      </button>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="promptsBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-[13px] font-medium text-zinc-700 hover:border-indigo-300 hover:text-indigo-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-indigo-500/50 dark:hover:text-indigo-300" title="Ready-made expert prompts">
+          <svg class="size-4"><use href="/icons.svg#i-grid"/></svg>Prompts
+        </button>
+        <button id="settingsBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-[13px] font-medium text-zinc-700 hover:border-indigo-300 hover:text-indigo-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-indigo-500/50 dark:hover:text-indigo-300" title="Custom instructions">
+          <svg class="size-4"><use href="/icons.svg#i-sliders"/></svg>Instructions
+        </button>
+      </div>
+      <label class="relative block">
+        <svg class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400"><use href="/icons.svg#i-search"/></svg>
+        <input id="search" type="search" placeholder="Search chats  (Ctrl+K)" autocomplete="off"
+          class="w-full rounded-lg border border-zinc-200 bg-white py-1.5 pl-8 pr-3 text-sm placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950">
+      </label>
+    </div>
+
+    <nav id="history" class="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 pb-2" aria-label="Chat history"></nav>
+
+    <div class="border-t border-zinc-200 p-3 dark:border-zinc-800">
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="profileBtn" class="-m-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 text-left hover:bg-zinc-200/60 dark:hover:bg-zinc-800" title="Profile and settings" aria-label="Open profile and settings">
+        <div id="uav" class="grid size-8 shrink-0 place-items-center rounded-full bg-zinc-800 text-xs font-semibold text-white dark:bg-zinc-200 dark:text-zinc-900">?</div>
+        <div class="min-w-0 flex-1 leading-tight">
+          <div id="uname" class="truncate text-sm font-medium">…</div>
+          <div id="uemail" class="truncate text-xs text-zinc-500"></div>
+        </div></button>
+        <button id="keysBtn" class="grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="API keys" title="API keys">
+          <svg class="size-[18px]"><use href="/icons.svg#i-key"/></svg>
+        </button>
+        <button id="theme" class="grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="size-[18px] dark:hidden"><use href="/icons.svg#i-moon"/></svg>
+          <svg class="hidden size-[18px] dark:block"><use href="/icons.svg#i-sun"/></svg>
+        </button>
+        <button id="logout" class="grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Sign out" title="Sign out">
+          <svg class="size-[18px]"><use href="/icons.svg#i-logout"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ main ============ -->
+  <main class="flex min-w-0 flex-1 flex-col">
+    <header class="flex h-14 shrink-0 items-center gap-1 border-b border-zinc-200 px-3 dark:border-zinc-800">
+      <button id="openSidebar" class="grid group-data-[collapsed=false]/app:lg:hidden size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Open sidebar" title="Open sidebar">
+        <svg class="size-5"><use href="/icons.svg#i-panel"/></svg>
+      </button>
+
+      <div class="relative">
+        <button id="modeBtn" aria-haspopup="listbox" class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800">
+          <span id="modeLabel">General Assistant</span>
+          <svg class="size-4 text-zinc-400"><use href="/icons.svg#i-chevron"/></svg>
+        </button>
+        <div id="modeMenu" role="listbox" class="absolute left-0 top-full z-20 mt-1 hidden w-64 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"></div>
+      </div>
+
+      <span id="chatTitle" class="ml-1 hidden min-w-0 truncate border-l border-zinc-200 pl-3 text-sm text-zinc-500 sm:block dark:border-zinc-700"></span>
+      <button id="exportBtn" hidden class="ml-auto grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Export chat as Markdown" title="Export chat as Markdown">
+        <svg class="size-5"><use href="/icons.svg#i-download"/></svg>
+      </button>
+    </header>
+
+    <section id="chat" class="scroll-thin min-h-0 flex-1 overflow-y-auto scroll-smooth">
+      <div id="thread" class="mx-auto w-full max-w-3xl px-4 py-6">
+
+        <div id="welcome" class="pt-[7vh]">
+          <div class="mb-8 text-center">
+            <div class="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-indigo-600 text-xl font-bold text-white shadow-lg shadow-indigo-600/25">L</div>
+            <span class="mb-3 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"><svg class="size-3.5"><use href="/icons.svg#i-sparkle"/></svg>Lumora 2.0</span>
+            <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">How can I help you today?</h1>
+            <p class="mt-2 text-sm text-zinc-500">Ask a question, attach a file or photo, or speak. Browse <button type="button" id="welcomePrompts" class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">expert prompts</button> for ideas.</p>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <button class="suggest group flex gap-3 rounded-xl border border-zinc-200 p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-zinc-800 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5"
+              data-mode="coder" data-p="Help me debug this: my Node.js server throws 'Cannot set headers after they are sent'. Explain why it happens and how to fix it.">
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-600 group-hover:bg-indigo-100 group-hover:text-indigo-600 dark:bg-zinc-800 dark:text-zinc-400"><svg class="size-[18px]"><use href="/icons.svg#i-code"/></svg></span>
+              <span><b class="block text-sm font-medium">Debug my code</b><span class="text-[13px] text-zinc-500">Paste an error or attach a file</span></span>
+            </button>
+            <button class="suggest group flex gap-3 rounded-xl border border-zinc-200 p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-zinc-800 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5"
+              data-mode="analyst" data-act="attach">
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-600 group-hover:bg-indigo-100 group-hover:text-indigo-600 dark:bg-zinc-800 dark:text-zinc-400"><svg class="size-[18px]"><use href="/icons.svg#i-trend"/></svg></span>
+              <span><b class="block text-sm font-medium">Analyze a file</b><span class="text-[13px] text-zinc-500">CSV, PDF, image or document</span></span>
+            </button>
+            <button class="suggest group flex gap-3 rounded-xl border border-zinc-200 p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-zinc-800 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5"
+              data-mode="writer" data-p="Write a polite, professional email asking my manager for a day off next Friday.">
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-600 group-hover:bg-indigo-100 group-hover:text-indigo-600 dark:bg-zinc-800 dark:text-zinc-400"><svg class="size-[18px]"><use href="/icons.svg#i-mail"/></svg></span>
+              <span><b class="block text-sm font-medium">Draft an email</b><span class="text-[13px] text-zinc-500">Clear, professional, on tone</span></span>
+            </button>
+            <button class="suggest group flex gap-3 rounded-xl border border-zinc-200 p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-zinc-800 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5"
+              data-mode="career" data-p="Run a mock interview for a junior software developer role. Ask one question at a time and give feedback after each answer.">
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-600 group-hover:bg-indigo-100 group-hover:text-indigo-600 dark:bg-zinc-800 dark:text-zinc-400"><svg class="size-[18px]"><use href="/icons.svg#i-briefcase"/></svg></span>
+              <span><b class="block text-sm font-medium">Mock interview</b><span class="text-[13px] text-zinc-500">Practice with live feedback</span></span>
+            </button>
+            <button class="suggest group flex gap-3 rounded-xl border border-zinc-200 p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-zinc-800 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5"
+              data-mode="tutor" data-p="Teach me the basics of statistics step by step, with simple examples.">
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-600 group-hover:bg-indigo-100 group-hover:text-indigo-600 dark:bg-zinc-800 dark:text-zinc-400"><svg class="size-[18px]"><use href="/icons.svg#i-book"/></svg></span>
+              <span><b class="block text-sm font-medium">Learn something</b><span class="text-[13px] text-zinc-500">Step-by-step teaching</span></span>
+            </button>
+            <button class="suggest group flex gap-3 rounded-xl border border-zinc-200 p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-zinc-800 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5"
+              data-mode="business" data-p="Create a 30-day launch plan for a small online store selling handmade candles.">
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-600 group-hover:bg-indigo-100 group-hover:text-indigo-600 dark:bg-zinc-800 dark:text-zinc-400"><svg class="size-[18px]"><use href="/icons.svg#i-message"/></svg></span>
+              <span><b class="block text-sm font-medium">Plan a launch</b><span class="text-[13px] text-zinc-500">Structured business plans</span></span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- composer -->
+    <form id="f" class="mx-auto w-full max-w-3xl shrink-0 px-4 pb-3 pt-1">
+      <div id="chips" class="mb-2 flex flex-wrap gap-2 empty:hidden"></div>
+      <div class="flex items-end gap-0.5 rounded-2xl border border-zinc-300 bg-white p-1.5 shadow-sm transition focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-900">
+        <button type="button" id="attach" class="tool grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Attach files" title="Attach files or images">
+          <svg class="size-5"><use href="/icons.svg#i-paperclip"/></svg>
+        </button>
+        <button type="button" id="plugBtn" class="tool relative grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Plugins" title="Plugins: calculator, web pages, Wikipedia…">
+          <svg class="size-5"><use href="/icons.svg#i-plug"/></svg>
+          <span id="plugCount" hidden class="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-indigo-600 text-[10px] font-bold text-white"></span>
+        </button>
+        <button type="button" id="camBtn" class="tool grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Take a photo" title="Take a photo">
+          <svg class="size-5"><use href="/icons.svg#i-camera"/></svg>
+        </button>
+        <textarea id="q" rows="1" placeholder="Message Lumora…" aria-label="Message"
+          class="scroll-thin max-h-48 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-5 placeholder:text-zinc-400 focus:outline-none"></textarea>
+        <button type="button" id="voice" class="tool grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Voice chat" title="Voice chat: speak and hear replies">
+          <svg class="size-5"><use href="/icons.svg#i-wave"/></svg>
+        </button>
+        <button type="button" id="mic" class="tool grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Dictate" title="Dictate (speech to text)">
+          <svg class="size-5"><use href="/icons.svg#i-mic"/></svg>
+        </button>
+        <button type="submit" id="send" disabled class="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-600 text-white transition hover:bg-indigo-500 disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-600" aria-label="Send" title="Send">
+          <svg id="sendIcon" class="size-5"><use href="/icons.svg#i-send"/></svg>
+        </button>
+      </div>
+      <p class="mt-2 text-center text-xs text-zinc-400">Lumora 2.0 can make mistakes. Check important information. · <kbd class="font-sans">Enter</kbd> send · <kbd class="font-sans">Shift+Enter</kbd> new line · <kbd class="font-sans">Esc</kbd> stop</p>
+    </form>
+  </main>
+</div>
+
+<input type="file" id="file" multiple hidden
+  accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/*,.md,.csv,.json,.js,.ts,.jsx,.tsx,.py,.html,.css,.java,.c,.cpp,.h,.go,.rs,.sql,.log,.xml,.yml,.yaml,.sh,.rb,.php,.toml,.ini">
+
+<!-- prompt library -->
+<div id="prompts" class="fixed inset-0 z-50 hidden place-items-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="promptsTitle">
+  <div class="my-auto w-full max-w-3xl rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <h2 id="promptsTitle" class="text-lg font-semibold tracking-tight">Prompt library</h2>
+        <p class="mt-1 text-sm text-zinc-500">Pick an expert prompt, fill in the [brackets], and send.</p>
+      </div>
+      <button id="promptsClose" class="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="Close"><svg class="size-5"><use href="/icons.svg#i-x"/></svg></button>
+    </div>
+    <input id="promptSearch" type="search" placeholder="Search prompts" autocomplete="off" class="mt-4 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950">
+    <div id="promptTabs" class="mt-3 flex flex-wrap gap-2"></div>
+    <div id="promptList" class="scroll-thin mt-4 grid max-h-[50vh] gap-3 overflow-y-auto sm:grid-cols-2"></div>
+  </div>
+</div>
+
+<!-- profile & settings hub -->
+<div id="hub" class="fixed inset-0 z-50 hidden place-items-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="hubTitle">
+  <div class="my-auto flex h-[min(44rem,92vh)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 md:flex-row">
+    <div class="flex shrink-0 flex-col border-b border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/40 md:w-56 md:border-b-0 md:border-r">
+      <div class="mb-2 flex items-center justify-between px-2">
+        <h2 id="hubTitle" class="text-sm font-semibold">Settings</h2>
+        <button type="button" id="hubClose" class="grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-zinc-800" aria-label="Close"><svg class="size-5"><use href="/icons.svg#i-x"/></svg></button>
+      </div>
+      <nav id="hubNav" class="scroll-thin flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"><button type="button" data-tab="profile" class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"><svg class="size-4"><use href="/icons.svg#i-message"/></svg>Profile</button><button type="button" data-tab="prefs" class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"><svg class="size-4"><use href="/icons.svg#i-sliders"/></svg>Preferences</button><button type="button" data-tab="personal" class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"><svg class="size-4"><use href="/icons.svg#i-sparkle"/></svg>Personalization</button><button type="button" data-tab="plugins" class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"><svg class="size-4"><use href="/icons.svg#i-plug"/></svg>Plugins</button><button type="button" data-tab="data" class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"><svg class="size-4"><use href="/icons.svg#i-lock"/></svg>Data &amp; security</button><button type="button" data-tab="shortcuts" class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"><svg class="size-4"><use href="/icons.svg#i-grid"/></svg>Shortcuts</button><button type="button" data-tab="about" class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"><svg class="size-4"><use href="/icons.svg#i-file"/></svg>About</button></nav>
+    </div>
+
+    <div class="scroll-thin min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
+
+      <section data-pane="profile" hidden>
+        <h3 class="text-base font-semibold tracking-tight">Profile</h3>
+        <div class="mt-5 flex items-center gap-4">
+          <div id="pfAvatar" class="grid size-16 shrink-0 place-items-center rounded-full bg-indigo-600 text-2xl font-semibold text-white">?</div>
+          <div class="min-w-0"><div id="pfName" class="truncate text-lg font-semibold">…</div><div id="pfEmail" class="truncate text-sm text-zinc-500"></div></div>
+        </div>
+        <form id="pfForm" class="mt-6 flex items-end gap-2">
+          <label class="min-w-0 flex-1"><span class="mb-1.5 block text-sm font-medium">Display name</span><input id="pfNameInput" maxlength="60" required class="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950"></label>
+          <button class="h-10 shrink-0 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50">Save</button>
+        </form>
+        <dl class="mt-6 grid gap-3 text-sm sm:grid-cols-2">
+          <div class="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"><dt class="text-xs text-zinc-500">Email</dt><dd id="pfEmail2" class="mt-0.5 truncate font-medium"></dd></div>
+          <div class="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"><dt class="text-xs text-zinc-500">Member since</dt><dd id="pfSince" class="mt-0.5 font-medium"></dd></div>
+          <div class="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"><dt class="text-xs text-zinc-500">Sign-in methods</dt><dd id="pfMethods" class="mt-1 flex flex-wrap gap-1.5"></dd></div>
+          <div class="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"><dt class="text-xs text-zinc-500">Your activity</dt><dd id="pfStats" class="mt-0.5 font-medium"></dd></div>
+        </dl>
+        <div class="mt-6 flex flex-wrap gap-2">
+          <button type="button" id="pfKeys" class="h-10 shrink-0 rounded-lg border border-zinc-300 px-4 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">API keys</button>
+          <button type="button" id="pfLogout" class="h-10 shrink-0 rounded-lg border border-zinc-300 px-4 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Sign out</button>
+        </div>
+      </section>
+
+      <section data-pane="prefs" hidden>
+        <h3 class="text-base font-semibold tracking-tight">Preferences</h3>
+        <div class="mt-2 divide-y divide-zinc-200 dark:divide-zinc-800">
+          <div class="flex items-center justify-between gap-4 py-3.5"><div class="min-w-0"><b class="block text-sm font-medium">Theme</b><span class="text-xs text-zinc-500">Light, dark, or follow your device.</span></div><div class="inline-flex rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-700" data-seg="theme"><button type="button" data-v="light" class="rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-300">Light</button><button type="button" data-v="dark" class="rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-300">Dark</button><button type="button" data-v="system" class="rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-300">System</button></div></div>
+          <div class="flex items-center justify-between gap-4 py-3.5"><div class="min-w-0"><b class="block text-sm font-medium">Text size</b><span class="text-xs text-zinc-500">Makes the whole app smaller or larger.</span></div><div class="inline-flex rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-700" data-seg="fs"><button type="button" data-v="14px" class="rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-300">Small</button><button type="button" data-v="" class="rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-300">Default</button><button type="button" data-v="18px" class="rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-300">Large</button></div></div>
+          <div class="flex items-center justify-between gap-4 py-3.5"><div class="min-w-0"><b class="block text-sm font-medium">Default mode</b><span class="text-xs text-zinc-500">The mode Lumora starts in.</span></div><select id="prDefMode" class="h-9 rounded-lg border border-zinc-300 bg-white px-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950"></select></div>
+          <div class="flex items-center justify-between gap-4 py-3.5"><div class="min-w-0"><b class="block text-sm font-medium">Voice language</b><span class="text-xs text-zinc-500">Used for dictation and reading replies aloud.</span></div><select id="vlang" class="h-9 rounded-lg border border-zinc-300 bg-white px-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950">
+            <option value="">Auto</option><option value="en-US">English</option><option value="hi-IN">हिन्दी</option><option value="es-ES">Español</option>
+            <option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="pt-BR">Português</option>
+            <option value="ar-SA">العربية</option><option value="zh-CN">中文</option><option value="ja-JP">日本語</option></select></div>
+          <label class="flex cursor-pointer items-center justify-between gap-4 py-3.5"><span><b class="block text-sm font-medium">Press Enter to send</b><span class="text-xs text-zinc-500">Off: Enter adds a new line and Ctrl+Enter sends.</span></span><input type="checkbox" id="prEnter" class="peer sr-only"><span class="relative h-6 w-11 shrink-0 rounded-full bg-zinc-300 transition peer-checked:bg-indigo-600 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-500/30 dark:bg-zinc-700 after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span></label>
+        </div>
+      </section>
+
+      <section data-pane="personal" hidden>
+        <h3 class="text-base font-semibold tracking-tight">Personalization</h3>
+        <p class="mt-1 text-sm text-zinc-500">Tell Lumora once; it applies to every new message in the app.</p>
+        <form id="settingsForm" class="mt-4">
+          <label class="block text-sm font-medium">What should Lumora know about you?
+            <textarea id="setAbout" rows="4" maxlength="1500" placeholder="e.g. I'm a backend developer using Node.js and PostgreSQL, working at a small startup." class="mt-1.5 w-full resize-y rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-normal placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950"></textarea>
+            <span class="text-xs font-normal text-zinc-400"><span id="setAboutN">0</span>/1500</span>
+          </label>
+          <label class="mt-4 block text-sm font-medium">How should Lumora answer?
+            <textarea id="setStyle" rows="4" maxlength="1500" placeholder="e.g. Be concise. Show code first. Explain trade-offs. No emojis." class="mt-1.5 w-full resize-y rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-normal placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950"></textarea>
+            <span class="text-xs font-normal text-zinc-400"><span id="setStyleN">0</span>/1500</span>
+          </label>
+          <div class="mt-4 flex justify-end"><button class="h-10 shrink-0 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50">Save instructions</button></div>
+        </form>
+      </section>
+
+      <section data-pane="plugins" hidden>
+        <h3 class="text-base font-semibold tracking-tight">Plugins</h3>
+        <p class="mt-1 text-sm text-zinc-500">Tools Lumora can use on its own when they help. You'll see a "Plugin" note whenever one runs.</p>
+        <div id="plugList" class="mt-4 divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800"></div>
+        <p class="mt-3 text-xs text-zinc-400">Plugins only read public information. The page reader blocks private and local addresses.</p>
+      </section>
+
+      <section data-pane="data" hidden>
+        <h3 class="text-base font-semibold tracking-tight">Data &amp; security</h3>
+
+        <form id="pwForm" class="mt-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+          <b class="text-sm font-medium" id="pwTitle">Change password</b>
+          <p id="pwHint" class="mt-0.5 text-xs text-zinc-500">At least 8 characters.</p>
+          <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            <label id="pwCurWrap" class="sm:col-span-2"><span class="mb-1.5 block text-sm font-medium">Current password</span><input id="pwCur" type="password" autocomplete="current-password" class="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950"></label>
+            <label><span class="mb-1.5 block text-sm font-medium">New password</span><input id="pwNew" type="password" minlength="8" maxlength="128" required autocomplete="new-password" class="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950"></label>
+            <label><span class="mb-1.5 block text-sm font-medium">Confirm new password</span><input id="pwNew2" type="password" minlength="8" maxlength="128" required autocomplete="new-password" class="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950"></label>
+          </div>
+          <div class="mt-3 flex justify-end"><button class="h-10 shrink-0 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50">Update password</button></div>
+        </form>
+
+        <div class="mt-4 divide-y divide-zinc-200 rounded-xl border border-zinc-200 px-4 dark:divide-zinc-800 dark:border-zinc-800">
+          <div class="flex items-center justify-between gap-4 py-3.5"><div class="min-w-0"><b class="block text-sm font-medium">Export your data</b><span class="text-xs text-zinc-500">Download all your chats and instructions as a JSON file.</span></div><a href="/api/account/export" download class="inline-flex items-center rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Export</a></div>
+          <div class="flex items-center justify-between gap-4 py-3.5"><div class="min-w-0"><b class="block text-sm font-medium">Delete all chats</b><span class="text-xs text-zinc-500">Permanently removes every conversation. Your account stays.</span></div><button type="button" id="dtChats" class="h-10 shrink-0 rounded-lg border border-red-300 px-4 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-500/40 dark:text-red-400 dark:hover:bg-red-500/10">Delete chats</button></div>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-red-200 p-4 dark:border-red-500/30">
+          <b class="text-sm font-medium text-red-600 dark:text-red-400">Delete account</b>
+          <p class="mt-0.5 text-xs text-zinc-500">Permanently deletes your account, chats, files and API keys. This can't be undone.</p>
+          <form id="delForm" class="mt-3 flex flex-col gap-2 sm:flex-row">
+            <input id="delConfirm" placeholder="Type your email to confirm" autocomplete="off" class="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950">
+            <button class="h-10 shrink-0 rounded-lg border border-red-300 px-4 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-500/40 dark:text-red-400 dark:hover:bg-red-500/10">Delete account</button>
+          </form>
+        </div>
+      </section>
+
+      <section data-pane="shortcuts" hidden>
+        <h3 class="text-base font-semibold tracking-tight">Keyboard shortcuts</h3>
+        <div class="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+          <div class="flex items-center justify-between py-3 text-sm"><span>Send message</span><kbd class="rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-sans text-xs dark:border-zinc-700 dark:bg-zinc-800">Enter</kbd></div><div class="flex items-center justify-between py-3 text-sm"><span>New line</span><kbd class="rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-sans text-xs dark:border-zinc-700 dark:bg-zinc-800">Shift + Enter</kbd></div><div class="flex items-center justify-between py-3 text-sm"><span>Search chats</span><kbd class="rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-sans text-xs dark:border-zinc-700 dark:bg-zinc-800">Ctrl + K</kbd></div><div class="flex items-center justify-between py-3 text-sm"><span>New chat</span><kbd class="rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-sans text-xs dark:border-zinc-700 dark:bg-zinc-800">Ctrl + Shift + O</kbd></div><div class="flex items-center justify-between py-3 text-sm"><span>Stop generating / close dialogs</span><kbd class="rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-sans text-xs dark:border-zinc-700 dark:bg-zinc-800">Esc</kbd></div>
+        </div>
+      </section>
+
+      <section data-pane="about" hidden>
+        <h3 class="text-base font-semibold tracking-tight">About Lumora 2.0</h3>
+        <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">A senior-level AI assistant with file and image analysis, voice, plugins and a public API.</p>
+        <dl class="mt-4 divide-y divide-zinc-200 rounded-xl border border-zinc-200 px-4 text-sm dark:divide-zinc-800 dark:border-zinc-800">
+          <div class="flex justify-between gap-4 py-3"><dt class="text-zinc-500">Version</dt><dd class="font-medium">2.0.0</dd></div>
+          <div class="flex justify-between gap-4 py-3"><dt class="text-zinc-500">Engine</dt><dd id="abEngine" class="text-right font-medium"></dd></div>
+          <div class="flex justify-between gap-4 py-3"><dt class="text-zinc-500">API</dt><dd class="font-medium"><code class="font-mono text-xs">POST /v1/chat</code></dd></div>
+        </dl>
+        <p class="mt-3 text-xs text-zinc-400">Lumora can make mistakes. Check important information.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- API keys -->
+<div id="keys" class="fixed inset-0 z-50 hidden place-items-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="keysTitle">
+  <div class="my-auto w-full max-w-xl rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <h2 id="keysTitle" class="text-lg font-semibold tracking-tight">Lumora API keys</h2>
+        <p class="mt-1 text-sm text-zinc-500">Use Lumora from your own apps and scripts. Keep keys secret: they act as your account.</p>
+      </div>
+      <button id="keysClose" class="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="Close"><svg class="size-5"><use href="/icons.svg#i-x"/></svg></button>
+    </div>
+
+    <form id="keyForm" class="mt-5 flex gap-2">
+      <input id="keyName" maxlength="60" placeholder="Key name, e.g. My script" class="h-10 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-zinc-700 dark:bg-zinc-950">
+      <button class="h-10 shrink-0 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-500">Create key</button>
+    </form>
+
+    <div id="newKey" hidden class="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+      <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">Copy your new key now. You won't be able to see it again.</p>
+      <div class="mt-2 flex items-center gap-2">
+        <code id="newKeyValue" class="min-w-0 flex-1 truncate rounded bg-white px-2 py-1.5 font-mono text-xs dark:bg-zinc-950"></code>
+        <button id="copyKey" type="button" class="shrink-0 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-transparent dark:text-emerald-300">Copy</button>
+      </div>
+    </div>
+
+    <div id="keyList" class="mt-5 divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800"></div>
+
+    <details class="mt-5 text-sm">
+      <summary class="cursor-pointer font-medium text-zinc-700 dark:text-zinc-300">How to use it</summary>
+      <pre id="keySnippet" class="scroll-thin mt-2 overflow-x-auto rounded-lg bg-zinc-950 p-3 font-mono text-xs leading-relaxed text-zinc-200"></pre>
+      <p class="mt-2 text-xs text-zinc-500">Also: <code class="font-mono">"stream": true</code> for a streamed reply, <code class="font-mono">"messages": [...]</code> for multi-turn, and <code class="font-mono">files</code> / <code class="font-mono">texts</code> for attachments. <code class="font-mono">GET /v1/modes</code> lists the modes.</p>
+    </details>
+  </div>
+</div>
+
+<!-- camera -->
+<div id="cam" class="fixed inset-0 z-50 hidden place-items-center bg-black/70 p-4 backdrop-blur-sm">
+  <div class="w-full max-w-lg overflow-hidden rounded-2xl bg-zinc-950 shadow-2xl ring-1 ring-white/10">
+    <video id="video" autoplay playsinline muted class="max-h-[65vh] w-full bg-black object-cover"></video>
+    <div class="flex items-center justify-between gap-4 px-6 py-4">
+      <button type="button" id="camFlip" class="grid size-10 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Switch camera"><svg class="size-5"><use href="/icons.svg#i-rotate"/></svg></button>
+      <button type="button" id="shot" class="size-14 rounded-full border-4 border-white/40 bg-white transition active:scale-90" aria-label="Capture photo"></button>
+      <button type="button" id="camClose" class="grid size-10 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Close camera"><svg class="size-5"><use href="/icons.svg#i-x"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- drag & drop -->
+<div id="drop" class="pointer-events-none fixed inset-0 z-40 hidden place-items-center bg-white/80 backdrop-blur-sm dark:bg-zinc-950/80">
+  <div class="rounded-2xl border-2 border-dashed border-indigo-500 px-12 py-10 text-lg font-medium text-indigo-600 dark:text-indigo-400">Drop files to attach</div>
+</div>
+
+<!-- toast -->
+<div id="toast" role="status" class="pointer-events-none fixed bottom-24 left-1/2 z-[60] max-w-[min(92vw,28rem)] -translate-x-1/2 translate-y-3 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm text-white opacity-0 shadow-lg transition dark:bg-zinc-100 dark:text-zinc-900"></div>
+
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
