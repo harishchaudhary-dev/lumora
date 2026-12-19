@@ -1,0 +1,2 @@
+-r requirements.txt
+pytailwindcss>=0.2

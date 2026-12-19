@@ -1,5 +1,6 @@
-node_modules
+.venv
+__pycache__
+*.pyc
 data
 .env
 .git
-public/css/styles.css

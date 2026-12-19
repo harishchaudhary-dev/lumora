@@ -1,4 +1,6 @@
-node_modules
+.venv/
+__pycache__/
+*.pyc
 .env
 data/
-public/css/styles.css
+node_modules/
